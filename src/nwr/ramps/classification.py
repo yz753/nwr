@@ -10,7 +10,7 @@ def classify(task, output_dir):
     from pynwb import NWBHDF5IO
     from pynts.tuning_scores import ramps, spatial_information
     from pynts import wrappers
-    from nwr.io.nwb import get_ramps_input
+    from nwr.io.nwb import get_units_input
     from nwr.ramps import output as ramps_util
     from nwr.ramps import spatial_information as si_util
 
@@ -27,7 +27,7 @@ def classify(task, output_dir):
     
     with NWBHDF5IO(str(path), mode="r", load_namespaces=True) as io:
         nwbfile = nap.NWBFile(io.read())
-        single_unit_beh_dict = get_ramps_input(nwbfile, unit_id)
+        single_unit_beh_dict = get_units_input(nwbfile, unit_id)
         
         cluster = single_unit_beh_dict['cluster']
         experiment = task['experiment'] # this should be named as NWR1/NWR2..., it defines the cohort
