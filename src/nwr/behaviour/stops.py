@@ -11,7 +11,7 @@ import json
 
 
 from nwr.metadata import Mouse_Info, Genotype_Info
-from nwr.behaviour.intervals import get_intervalset
+from nwr.io.nwb import _get_intervalset
 
 '''this uses stops intervalsets to generate plots, and use the stop_locations within reward zone to filt poisson distributions to compare the behaviour changes between genotypes,
 the t-test and sample size calculation is in another file.'''
@@ -117,7 +117,7 @@ def plot_and_compare_stops(
             (0.5, 1.5),
             (1.5, None),
         ]
-        test_blocks = get_intervalset(
+        test_blocks = _get_intervalset(
             block_idx,
             thresholding_0_1_2,
         )

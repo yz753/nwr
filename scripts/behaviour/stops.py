@@ -10,7 +10,7 @@ from nwr.behaviour.stops import (
     Path,
     evaluate_poisson,
     fit_poisson,
-    get_intervalset,
+    _get_intervalset,
     json,
     nap,
     np,

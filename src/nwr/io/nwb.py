@@ -1,12 +1,38 @@
-from nwr.behaviour.intervals import get_intervalset
 import numpy as np
 import pynapple as nap
 
 NWB_ADAPTER_READY = True
 
+def _get_intervalset(tsd, thresholds):
+    '''thresholds: to define 0,1,2, use None, 0.5, 1.5, None; to define 0,1, use None, 0.5, None'''
+    intervals = []
+    for low, high in thresholds:
+        ts = tsd
+        if low is not None:
+            ts = ts.threshold(low, method='above')
+        if high is not None:
+            ts = ts.threshold(high, method='below')
+        intervals.append(ts.time_support)
+        
+    starts = np.concatenate([iv.start for iv in intervals])
+    ends = np.concatenate([iv.end for iv in intervals])
+    labels = np.concatenate([
+        np.full(len(iv), i, dtype=int)
+        for i, iv in enumerate(intervals)
+        ])
+    
+    order = np.argsort(starts)
+    starts = starts[order]
+    ends = ends[order]
+    labels = labels[order]
+    return nap.IntervalSet(
+        start=starts,
+        end=ends,
+        metadata={'type': labels}
+        )
 
 
-def get_ramps_input(nwbfile, unit_id) -> dict:
+def get_units_input(nwbfile, unit_id) -> dict:
     # only test days nwb files have keys: block_idx
     if 'block_idx' in nwbfile.keys():
       training_or_test = 'test'
@@ -16,7 +42,7 @@ def get_ramps_input(nwbfile, unit_id) -> dict:
           (0.5, 1.5),
           (1.5, None),
       ]
-      test_block_intervalset = get_intervalset(nwbfile['block_idx'], thresholding_0_1_2)
+      test_block_intervalset = _get_intervalset(nwbfile['block_idx'], thresholding_0_1_2)
 
     else:
       training_or_test = 'training'
@@ -27,7 +53,7 @@ def get_ramps_input(nwbfile, unit_id) -> dict:
         (None, 0.5),
         (0.5, None),
     ]
-    trial_type_intervalset = get_intervalset(nwbfile['trial_type'], thresholding_0_1)
+    trial_type_intervalset = _get_intervalset(nwbfile['trial_type'], thresholding_0_1)
     
     return {
       'training_or_test': training_or_test, # str

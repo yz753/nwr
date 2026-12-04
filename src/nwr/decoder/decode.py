@@ -19,7 +19,7 @@ import torch.nn.functional as F
 import matplotlib.pyplot as plt
 
 
-from nwr.io.nwb import get_ramps_input
+from nwr.io.nwb import get_units_input
 
 
 def prepare_trials(nwb, behaviour, bin_size):
@@ -288,7 +288,7 @@ def decode(
         clusters = nwb["units"]
         n_units = len(clusters)
 
-        behaviour = get_ramps_input(nwb, next(iter(clusters.keys())))
+        behaviour = get_units_input(nwb, next(iter(clusters.keys())))
         trials = prepare_trials(nwb, behaviour, bin_size)
 
         for trial_type in (0, 1):
