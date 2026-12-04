@@ -14,13 +14,6 @@ class Mouse_Info:
         'M12': '#b15928'
     }
     
-    trial_type_colour_palette_dict = {
-        0: 'blue', # b
-        1: 'black', # nb
-        'b': 'blue',
-        'nb': 'black',
-    }
-    
     test_days_dict = {
         'M1': {
             'sound_ON': [22,24,26,28,30],
@@ -41,5 +34,28 @@ class Genotype_Info:
         'NWR1': {
             'M01': 'WT',
             'M02': 'FXS',
+        },
+    }
+    
+class Task_Info:
+    trial_type_colour_palette_dict = {
+        0: 'blue', # b
+        1: 'black', # nb
+        'b': 'blue',
+        'nb': 'black',
+    }
+    
+    test_block_colour_palette_dict = {
+        0:{
+            'colour': "#d73027",
+            'label': 'Rewarded',
+        },
+        1:{
+            'colour': "#abd9e9",
+            'label': 'Unrewarded',
+        },
+        2: {
+            'colour': "#fdae61",
+            'label': 'Re-rewarded',
         },
     }
