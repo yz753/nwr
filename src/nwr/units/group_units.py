@@ -8,6 +8,8 @@ from scipy.stats import zscore
 from scipy.cluster.hierarchy import linkage, leaves_list
 from scipy.spatial.distance import squareform
 import pandas as pd
+from pathlib import Path
+import re
 
 def _input(nwbfile):
     '''from nwbfile to all the inputs needed for all sorting methods'''
@@ -54,22 +56,62 @@ def sort_by_raster_map(nwbfile, bin_size=0.5, smooth_sigma=1):
 
 #----------------------------------------------------------------------------------------------------------
 
-def sort_by_ramps(nwbfile, ramps_csv):
-    '''sort first by ramping types, the rest are sorted using rastermap'''
+def sort_by_ramps(
+    nwbfile, ramps_csv, bin_size=0.5, smooth_sigma=1,
+    trial_type=1, test_block=0,
+):
+    '''sort units by ramp type (++, +-, -+, --, +/, -/, /+, /-) (block 0, nb trials, then sort the rest (//) by rastermap)'''
     ramps_df = pd.read_csv(ramps_csv)
     units, position, test_block_interval = _input(nwbfile)
-    mouse, day = 
+    source = getattr(getattr(nwbfile, 'nwb', nwbfile), 'container_source', None)
+    match = re.search(r'sub-(M\d+)_ses-(D\d+)(?:_|\.)', Path(source).name) if source else None
+    mouse, day = match.groups()
     
-    # get ramping types for each unit
-    ramping_types = []
-    for unit_id in units.index:
-        if unit_id in ramps_df["unit_id"].values:
-            ramping_type = ramps_df.loc[ramps_df["unit_id"] == unit_id, "ramping_type"].values[0]
-        else:
-            ramping_type = "no_ramp"
-        ramping_types.append(ramping_type)
-        
-    return
+    selected = ramps_df.loc[
+        (ramps_df['mouse'] == mouse)
+        & (ramps_df['day'] == day)
+        & (ramps_df['session'] == 'VR')
+        & (ramps_df['trial_type'] == trial_type)
+        & (ramps_df['test_block'] == test_block)
+    ]
+    
+    block = test_block_interval[test_block_interval['type'] == test_block]
+    
+    smoothed = units.count(bin_size=bin_size).smooth(std=smooth_sigma)
+    unit_ids = np.asarray(smoothed.columns)
+    labels = selected.set_index('unit_id')['ramp_type'].reindex(unit_ids).fillna('//').str.strip()
+    ramp_types = ['++', '+-', '-+', '--', '+/', '-/', '/+', '/-']
+    groups = [np.flatnonzero(labels.to_numpy() == kind) for kind in ramp_types]
+    
+    remaining = np.flatnonzero(~labels.isin(ramp_types).to_numpy()) # the units not in the ramp types list
+
+    if len(remaining):
+        counts = units.count(bin_size=bin_size, ep=block)
+        baseline = counts.values[:, counts.columns.get_indexer(unit_ids[remaining])].T # remaining units × time
+
+        variable = np.isfinite(baseline).all(axis=1) & (baseline.std(axis=1) > 0)
+        active = remaining[variable]
+        if len(active) >= 3:
+            baseline_z = zscore(baseline[variable], axis=1)
+            # rastermap sorting
+            model = Rastermap(
+                n_clusters=min(50, len(active)),
+                n_PCs=min(80, len(active) - 1, baseline_z.shape[1] - 1),
+                locality=0.75,
+                time_lag_window=min(5, baseline_z.shape[1] - 1),
+                grid_upsample=10 if len(active) >= 10 else 0,
+                mean_time=False,
+            ).fit(baseline_z)
+            active = active[model.isort]
+        groups.extend([active, remaining[~variable]])
+
+    order = np.concatenate(groups)
+    activity = np.nan_to_num(zscore(smoothed.values, axis=0, nan_policy='omit'), nan=0)
+    
+    return (activity.T[order], 
+            np.asarray(smoothed.t), 
+            test_block_interval
+    )
 
 #----------------------------------------------------------------------------------------------------------
 
