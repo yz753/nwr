@@ -59,3 +59,9 @@ class Task_Info:
             'label': 'Re-rewarded',
         },
     }
+    
+    reward_label_colour_palette_dict = {
+        'reward_received': "#9970ab", # stopping in RZ
+        'reward_failed': "#a6dba0", # not stopping in RZ
+        'none': "#888888",
+    }

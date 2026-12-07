@@ -29,7 +29,7 @@ def _input(nwbfile):
 
 #----------------------------------------------------------------------------------------------------------
 
-def sort_by_raster_map(nwbfile, bin_size=0.5, smooth_sigma=1):
+def sort_by_raster_map(nwbfile, bin_size, smooth_sigma):
     units, position, test_block_interval = _input(nwbfile)
     all_counts = units.count(bin_size=bin_size)
     all_smoothed = all_counts.smooth(std=smooth_sigma)
@@ -57,7 +57,7 @@ def sort_by_raster_map(nwbfile, bin_size=0.5, smooth_sigma=1):
 #----------------------------------------------------------------------------------------------------------
 
 def sort_by_ramps(
-    nwbfile, ramps_csv, bin_size=0.5, smooth_sigma=1,
+    nwbfile, ramps_csv, bin_size, smooth_sigma,
     trial_type=1, test_block=0,
 ):
     '''sort units by ramp type (++, +-, -+, --, +/, -/, /+, /-) (block 0, nb trials, then sort the rest (//) by rastermap)'''
@@ -117,8 +117,8 @@ def sort_by_ramps(
 
 def sort_by_corr(
     nwbfile,
-    bin_size=0.5,
-    smooth_sigma=1,
+    bin_size,
+    smooth_sigma,
 ):
     '''sort units by the similarity of their activity in block 0 (hierarchical clustering on correlations)'''
     units, position, test_blocks = _input(nwbfile)
@@ -162,7 +162,7 @@ def sort_by_corr(
 
 #----------------------------------------------------------------------------------------------------------
     
-def sort_by_mean_activity_change(nwbfile, bin_size=0.5, smooth_sigma=1):
+def sort_by_mean_activity_change(nwbfile, bin_size, smooth_sigma):
     '''very simple sorting, compute mean avtivity in block 0 and block 1, sort by the difference'''
     units, position, test_block_interval = _input(nwbfile)
     unit_ids = np.asarray(units.index)
