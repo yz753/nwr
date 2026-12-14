@@ -164,6 +164,7 @@ dependencies = [
     "semantic-version==2.10.0",
     "setuptools==84.2.1",
     "six==1.17.0",
+    "spatial-manifolds-paper",
     "stack-data==0.6.3",
     "statsmodels==0.14.6",
     "superqt==0.8.2",
@@ -196,6 +197,7 @@ dependencies = [
 nemos = { git = "https://github.com/flatironinstitute/nemos.git", rev = "94d594e76e1df2ba5b268b8fb93c62ddddbc8ecd" }
 pycircstat2 = { git = "https://github.com/circstat/pycircstat2", rev = "1336bf66a8735f4eae015abd841271f677d3d7a1" }
 pynts = { git = "https://github.com/yz753/pynts.git", rev = "NWR1" }
+spatial-manifolds-paper = { git = "https://github.com/yz753/spatial-manifolds.git", rev = "refactor" }
 
 [build-system]
 requires = ["setuptools>=61"]
