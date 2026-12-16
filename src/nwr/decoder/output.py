@@ -80,13 +80,12 @@ def plot_decoded_position(samples, path, metadata, block_change_time):
         
 def save_and_plot(result, output_dir):
     """Write one decode() result. Array workers must pass unique output dirs."""
-    folder = Path(output_dir) / f'M{result["mouse"]:02d}' / f'D{result["day"]:02d}'
-    folder.mkdir(parents=True, exist_ok=True)
-    
     summaries = []
     
     for run in result["runs"]:
         metadata = run["metadata"]
+        folder = Path(output_dir) / f'M{metadata["mouse"]:02d}' / f'D{metadata["day"]:02d}'
+        folder.mkdir(parents=True, exist_ok=True)
         prefix = (
             f'M{metadata["mouse"]}_D{metadata["day"]}'
             f'_trial_type-{metadata["trial_type"]}'
