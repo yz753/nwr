@@ -19,7 +19,7 @@ SOURCE = Path('/exports/cmvm/datastore/sbms/groups/INCR-NolanLab/ActiveProjects/
 MANIFEST = Path('/exports/eddie/scratch/s2155699/ephys/nwr/nwb_units.jsonl')
 
 
-from nwr.config import INPUT_ROOT
+from nwr.config import eddie_input
 
 
 def read_tasks(path):
@@ -107,7 +107,7 @@ def main():
     run = output / 'logs' / datetime.now().strftime('%Y%m%d_%H%M%S_%f')
     run.mkdir(parents=True)
     for task in tasks:
-        task['nwb_path'] = str(INPUT_ROOT / task['relative_path'])
+        task['nwb_path'] = str(eddie_input / task['relative_path'])
     manifest = run / 'tasks.jsonl'
     manifest.write_text(''.join(json.dumps(t) + '\n' for t in tasks))
     script = Path(__file__).with_name('run_decoder.sh').resolve()
