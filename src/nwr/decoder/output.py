@@ -27,7 +27,7 @@ def plot_trial_rmse(summary, path, metadata):
         ax.set_xticks(ticks)
         ax.set_xticklabels(summary.loc[ticks, "trial"].astype(int), rotation=90)
         ax.set(xlabel="test trial idx", ylabel="RMSE (cm)",
-               title=f'RMSE for M{metadata["mouse"]} D{metadata["day"]} trial_type{metadata["trial_type"]} {metadata["decoder"]} decoder')
+               title=f'RMSE for M{metadata["mouse"]} D{metadata["day"]} trial_type{metadata["trial_type"]} {metadata["decoder"]} decoder on {metadata["split"]}')
         fig.tight_layout()
         fig.savefig(path, dpi=200)
     finally:
@@ -78,7 +78,8 @@ def plot_decoded_position(samples, path, metadata, block_change_time):
             title=(
                 f'M{metadata["mouse"]} D{metadata["day"]} '
                 f'trial_type {metadata["trial_type"]} '
-                f'{metadata["scheme"]} {metadata["decoder"]}'
+                f'{metadata["scheme"]} {metadata["decoder"]} decoder '
+                f'on {metadata["split"]}'
             ),
         )
         ax.legend(bbox_to_anchor = (1, 1), frameon=False)
@@ -101,6 +102,7 @@ def save_and_plot(result, output_dir):
             f'_trial_type-{metadata["trial_type"]}'
             f'_scheme-{metadata["scheme"]}'
             f'_decoder-{metadata["decoder"]}'
+            f'_split-{metadata["split"]}'
         )
 
         try:

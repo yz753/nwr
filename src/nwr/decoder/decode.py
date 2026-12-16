@@ -361,65 +361,71 @@ def decode(
                                 n_epochs=n_epochs, 
                                 seed=seed,
                             )
-
-                        frames, probabilities = [], []
-
-                        for trial in test_trials:
-                            if decoder_name == "bayesian":
-                                prediction, probability = nap.decode_bayes(
-                                    tuning_curves=tuning_curves,
-                                    data=clusters,
-                                    epochs=trial["epochs"],
-                                    bin_size=bin_size,
-                                    # sliding_window_size=2, # a bit of smoothing
-                                )
-                                decoded = np.asarray(prediction.d)
-                                probability = np.asarray(probability.d)
-
-                            else: # deepnet
-                                decoded, probability = predict_deepnet(
-                                    fitted, trial["X"], centres
-                                )
-
-                            signed_error = decoded - trial["position"]
-                            absolute_error = np.abs(signed_error)
-
-                            frame = pd.DataFrame({
-                                "time": trial["time"],
-                                "trial": trial["trial"],
-                                "trial_type": trial_type,
-                                "test_block": trial["block"],
-                                 "test_group": (
-                                   "block0_early_not_locked_in_trials" if trial["trial"] in early_not_locked_in_trial_idx
-                                   else "block0_rest" if trial["block"] == 0
-                                   else "block1" if trial["block"] == 1
-                                   else f"block{trial['block']}"
-                                ),
-                                "true_position": trial["position"],
-                                "decoded_position": decoded,
-                                "signed_error_cm": signed_error,
-                                "absolute_error_cm": absolute_error,
-                            })
-                            frames.append(frame)
-                            probabilities.append(probability)
-
-                        samples = pd.concat(frames, ignore_index=True)
-                        probability = np.concatenate(probabilities)
                         
-                        result["runs"].append({
-                            'metadata': metadata,
-                            'block_change_time': behaviour['test_block']['end'][:2], # exclude session start & ending time
-                            'samples': samples,
-                            'probability': probability,
-                            'position_centres': centres,
-                            'train_trials': np.array([
-                                trial['trial'] for trial in train_trials
-                            ]),
-                            'test_trials': np.array([
-                                trial['trial'] for trial in test_trials
-                            ]),
-                            'summary': summarise_trials(samples, metadata),
-                        })
+                        # test again on training data, this aims to check whether the decoder learns well
+                        for split, evaluation_trials in (
+                            ("test", test_trials),
+                            ("train", sorted(train_trials, key=lambda trial: trial["time"][0])),
+                        ):
+                            frames, probabilities = [], []
+
+                            for trial in test_trials:
+                                if decoder_name == "bayesian":
+                                    prediction, probability = nap.decode_bayes(
+                                        tuning_curves=tuning_curves,
+                                        data=clusters,
+                                        epochs=trial["epochs"],
+                                        bin_size=bin_size,
+                                        # sliding_window_size=2, # a bit of smoothing
+                                    )
+                                    decoded = np.asarray(prediction.d)
+                                    probability = np.asarray(probability.d)
+
+                                else: # deepnet
+                                    decoded, probability = predict_deepnet(
+                                        fitted, trial["X"], centres
+                                    )
+
+                                signed_error = decoded - trial["position"]
+                                absolute_error = np.abs(signed_error)
+
+                                frame = pd.DataFrame({
+                                    "time": trial["time"],
+                                    "trial": trial["trial"],
+                                    "trial_type": trial_type,
+                                    "test_block": trial["block"],
+                                    "test_group": (
+                                    "block0_early_not_locked_in_trials" if trial["trial"] in early_not_locked_in_trial_idx
+                                    else "block0_rest" if trial["block"] == 0
+                                    else "block1" if trial["block"] == 1
+                                    else f"block{trial['block']}"
+                                    ),
+                                    "true_position": trial["position"],
+                                    "decoded_position": decoded,
+                                    "signed_error_cm": signed_error,
+                                    "absolute_error_cm": absolute_error,
+                                })
+                                frames.append(frame)
+                                probabilities.append(probability)
+
+                            samples = pd.concat(frames, ignore_index=True)
+                            probability = np.concatenate(probabilities)
+                            split_metadata = {**metadata, "split": split}
+                            
+                            result["runs"].append({
+                                'metadata': split_metadata,
+                                'block_change_time': behaviour['test_block']['end'][:2], # exclude session start & ending time
+                                'samples': samples,
+                                'probability': probability,
+                                'position_centres': centres,
+                                'train_trials': np.array([
+                                    trial['trial'] for trial in train_trials
+                                ]),
+                                'test_trials': np.array([
+                                    trial['trial'] for trial in test_trials
+                                ]),
+                                'summary': summarise_trials(samples, split_metadata),
+                            })
                         
                     except Exception:
                         error = {
