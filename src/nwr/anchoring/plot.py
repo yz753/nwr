@@ -57,7 +57,7 @@ def plot_session(output_dir, session):
     state, distance_cells = results["anchoring_state"], results["distance_cells"]
     n_cells = len(state)
     loading = np.full(n_cells, -np.inf)
-    loading[results["position_cells"]] = results["position_loadings"]
+    loading[results["position_rows"]] = results["position_loadings"]
     order = np.lexsort((-loading, distance_cells))
 
     # ---- raster: one column per trial, from trial start to trial end ----

@@ -24,7 +24,7 @@ def population_state(labels):
     pc1, loadings = Vt[0], U[:, 0]
     if np.corrcoef(pc1, frac_anch)[0, 1] < 0:
         pc1, loadings = -pc1, -loadings
-    return dict(pc1=pc1, loadings=loadings, cells=np.where(usable)[0],
+    return dict(pc1=pc1, loadings=loadings, rows=np.where(usable)[0],
                 pc1_var=s[0] ** 2 / np.sum(s ** 2), frac_anch=frac_anch)
 
 
