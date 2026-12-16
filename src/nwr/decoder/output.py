@@ -80,7 +80,7 @@ def plot_decoded_position(samples, path, metadata, block_change_time):
         
 def save_and_plot(result, output_dir):
     """Write one decode() result. Array workers must pass unique output dirs."""
-    folder = Path(output_dir)
+    folder = Path(output_dir) / f'M{result["mouse"]:02d}' / f'D{result["day"]:02d}'
     folder.mkdir(parents=True, exist_ok=True)
     
     summaries = []
@@ -100,6 +100,7 @@ def save_and_plot(result, output_dir):
             np.savez_compressed(folder / f"{prefix}.npz",
                 **{c: samples[c].to_numpy() for c in samples},
                 probability=run["probability"],
+                position_centres=run["position_centres"],   
                 train_trials=run["train_trials"],
                 test_trials=run["test_trials"],
                 **{key: value for key, value in metadata.items() if key not in samples.columns},
@@ -107,11 +108,13 @@ def save_and_plot(result, output_dir):
             summaries.append(run["summary"])
             plot_decoded_position(samples, folder / f"{prefix}_decoded_position.png", metadata, run["block_change_time"])
             plot_trial_rmse(run["summary"], folder / f"{prefix}_trial_rmse.png", metadata)
+        
         except Exception as exc:
             error = {
                 "info": metadata,
                 "traceback": traceback.format_exc(),
             }
             print(error["traceback"], flush=True)  
+    
     if summaries:
         pd.concat(summaries, ignore_index=True).to_csv(folder / "summary.csv", index=False)

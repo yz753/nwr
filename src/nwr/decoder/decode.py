@@ -1,8 +1,11 @@
 """Decode position from all neural activity for each session.
 
 Multiple decoders can be used: bayesian from pynapple, or a deep neural network with a single hidden layer and ReLU activation function.
-2 forms of tests: 1. train a decoder on 80% of all test blocks and test on the remaining 20%, this aims to answer: is one single decoder able to map all 3 reward conditions?
+3 forms of tests: 
+1. train a decoder on 80% of all test blocks and test on the remaining 20%, this aims to answer: is one single decoder able to map all 3 reward conditions?
 2. train a decoder on 80% block 0 data only, and test on the remaining 20% block 0 data, all block 1, and all block 2 data, this aims to answer: is a decoder trained on block 0 able to generalise to block 1 and block 2?
+3. train a decoder on 80% block 1 data only, and test on the remaining 20% block 1 data, early trials when the mice were not locked in in block 0, the rest of block 0, and all block 2 data, this aims to answer:
+1) is the map completely deteriorated in block 1? 2) are reward removal induced disengagament & early not locked in disengagement the same status?
 
 """
 
@@ -83,16 +86,34 @@ class InsufficientTrials(ValueError):
     '''it's possible that we have data shortage for beaconed trials, in this case we report a skip'''
 
 
+def early_not_locked_in_trials(nwb):
+    '''for many test days the mice were not locked in at the very beginning of the session, it can be another type of disengagement, so it's worth selecting them & check'''
+    trials = nwb["trials"]
+    reward_status = np.asarray(trials['result'])
+    
+    # inclusion criteria: the failure rate >= 80% for the first 10 trials (regardless of trial type)
+    if len(reward_status) < 10 or np.sum(reward_status[:10] == 'unrewarded') < 8:
+        return set()
+    
+    successes = np.flatnonzero(reward_status == 'rewarded')
+    if not len(successes):
+        return set()
+    
+    return set(np.asarray(trials['number'])[:successes[0]] - 1)
+
 
 def split_trials(trials, seed, scheme='mixed', test_fraction=0.2):
     """split training & test trials
     80% of trials for each block are randomly selected for training"""
-    if scheme not in {"mixed", "block0_only"}:
+    if scheme not in {"mixed", "block0_only", "block1_only"}:
         raise ValueError(f"Unknown scheme: {scheme}")
     if not trials:
         raise InsufficientTrials("not enough trials: no eligible trials")
     
-    blocks = sorted({t["block"] for t in trials}) if scheme == "mixed" else [0]
+    blocks = sorted({t["block"] for t in trials}) if scheme == "mixed" else [
+        {'block0_only': 0, 'block1_only': 1}[scheme]
+    ]
+    
     train, test = [], []
     for block in blocks:
         candidates = sorted((t for t in trials if t["block"] == block),
@@ -109,8 +130,8 @@ def split_trials(trials, seed, scheme='mixed', test_fraction=0.2):
         test.extend(candidates[i] for i in order[:n_test])
         train.extend(candidates[i] for i in order[n_test:])
         
-    if scheme == "block0_only":
-        test.extend(t for t in trials if t["block"] != 0)
+    if scheme != "mixed":
+        test.extend(t for t in trials if t["block"] != blocks[0])
         
     return train, sorted(test, key=lambda t: t["time"][0])
 
@@ -241,6 +262,7 @@ def summarise_trials(samples, metadata):
     summary = (samples.assign(squared_error=samples.signed_error_cm ** 2)
                .groupby("trial", as_index=False)
                .agg(test_block=("test_block", "first"),
+                    test_group=("test_group", "first"),
                     n_samples=("signed_error_cm", "size"),
                     mean_signed_error_cm=("signed_error_cm", "mean"),
                     mse=("squared_error", "mean")))
@@ -290,6 +312,8 @@ def decode(
 
         behaviour = get_units_input(nwb, next(iter(clusters.keys())))
         trials = prepare_trials(nwb, behaviour, bin_size)
+        
+        early_not_locked_in_trial_idx = early_not_locked_in_trials(nwb)
 
         for trial_type in (0, 1):
             selected = [
@@ -297,7 +321,7 @@ def decode(
                 if trial["trial_type"] == trial_type
             ]
             
-            for scheme in ("block0_only", "mixed"):
+            for scheme in ("block0_only", "block1_only", "mixed"):
                 context = {
                     **base,
                     'trial_type': trial_type,
@@ -309,6 +333,7 @@ def decode(
                 try:
                     train_trials, test_trials = split_trials(selected, seed=seed, scheme=scheme)
                 except InsufficientTrials as exc:
+                    print(f"Skipping {context}: {exc}", flush=True)
                     continue
                 
                 for decoder_name in decoder_names:
@@ -324,6 +349,7 @@ def decode(
                                 behaviour["P"],
                                 bins=n_position_bins,
                                 epochs=combine_epochs(train_trials),
+                                range=bounds,
                             )
                             tuning_curves = tuning_curves.clip(min=1e-8)
 
@@ -363,6 +389,12 @@ def decode(
                                 "trial": trial["trial"],
                                 "trial_type": trial_type,
                                 "test_block": trial["block"],
+                                 "test_group": (
+                                   "block0_early_not_locked_in_trials" if trial["trial"] in early_not_locked_in_trial_idx
+                                   else "block0_rest" if trial["block"] == 0
+                                   else "block1" if trial["block"] == 1
+                                   else f"block{trial['block']}"
+                                ),
                                 "true_position": trial["position"],
                                 "decoded_position": decoded,
                                 "signed_error_cm": signed_error,
@@ -379,6 +411,7 @@ def decode(
                             'block_change_time': behaviour['test_block']['end'][:2], # exclude session start & ending time
                             'samples': samples,
                             'probability': probability,
+                            'position_centres': centres,
                             'train_trials': np.array([
                                 trial['trial'] for trial in train_trials
                             ]),
