@@ -11,6 +11,7 @@ from nwr.io.nwb import get_units_input
 from .params import (track_length, num_position_bins, num_phase_bins,
                      num_trials_to_compare_phase, min_rate, candidate_periods)
 from .folding import fold
+from nwr.plots.trials import label_trials
 
 # intervals kept for the figures, each saved as <name>_start / <name>_end
 plot_intervals = ("trial", "stationary", "test_block", "reward_received", "reward_failed", "none")
@@ -51,14 +52,14 @@ def prepare_session(nwb_path, output_path):
         }
 
         # ---- intervals for the figures (same rows as the unit heatmap) ----
+        reward_received_blocks, reward_failed_blocks, none_blocks = label_trials(nwb)
         intervals = {
             "trial": nap.IntervalSet(start=trials.start.values, end=trials.end.values),
             "stationary": position.time_support.set_diff(moving),
             "test_block": behaviour["test_block"],
-            # TODO: build these exactly as the reward_intervals passed to plot_heatmap
-            "reward_received": behaviour["reward_received"],
-            "reward_failed": behaviour["reward_failed"],
-            "none": behaviour["none"],
+            "reward_received": reward_received_blocks,
+            "reward_failed": reward_failed_blocks,
+            "none": none_blocks,
         }
         for name in plot_intervals:
             prepared[f"{name}_start"] = intervals[name].start
