@@ -10,6 +10,7 @@ from datetime import datetime
 import numpy as np
 
 from nwr.config import eddie_scratch
+from .anchoring_task import eddie_anchoring_results
 from nwr.anchoring.params import n_null, num_nulls_per_task, nulls
 
 REPO = Path(__file__).resolve().parents[2]
@@ -18,7 +19,6 @@ COMPUTE = ["-l", "h_rt=00:30:00", "-l", "h_vmem=8G"]
 STAGING = ["-q", "staging", "-l", "h_rt=02:00:00"]
 
 eddie_nwb_manifest = eddie_scratch / "nwr" / "nwb_units.jsonl"
-eddie_anchoring_results = eddie_scratch / "anchoring_results"
 
 def qsub(name, step, target, run, options=COMPUTE, hold=(), n_tasks=None):
     """Submit run_anchoring.sh <step> <target> (an array if n_tasks); return the job id."""

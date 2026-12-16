@@ -22,8 +22,7 @@ import warnings
 
 import numpy as np
 
-from nwr.config import (eddie_input, eddie_datastore_nwb_path,
-                        eddie_anchoring_results, eddie_datastore_anchoring)
+from nwr.config import (eddie_input, eddie_datastore_nwb_path, eddie_scratch, eddie_datastore)
 from nwr.anchoring.params import n_null, num_nulls_per_task, nulls
 
 warnings.filterwarnings("ignore")
@@ -32,6 +31,8 @@ sge_task = os.environ.get("SGE_TASK_ID", "")
 index = int(sys.argv[3]) - 1 if len(sys.argv) > 3 else (int(sge_task) - 1 if sge_task.isdigit() else 0)
 read_tasks = lambda path: [json.loads(l) for l in path.read_text().splitlines() if l.strip()]
 
+eddie_anchoring_results = eddie_scratch / "anchoring_results"
+eddie_datastore_anchoring = eddie_datastore / 'analysis' / "anchoring"
 
 if step == "stage_in":
     # copy every selected NWB file to the shared staged input folder (already-staged files are skipped)
