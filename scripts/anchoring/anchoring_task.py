@@ -52,11 +52,10 @@ elif step == "prepare":
     work_dir = eddie_anchoring_results / "work" / f"M{task['mouse']}_D{task['day']}"
     work_dir.mkdir(parents=True, exist_ok=True)
     prepare_session(eddie_input / task["relative_path"], work_dir / "prepared.npz")
-    submitter = Path(__file__).with_name("classify_anchoring_on_eddie.py")
-    subprocess.run([sys.executable, str(submitter), "--downstream", str(work_dir),
-                    "--run", str(target.parent)], check=True)
 
 elif step == "cell":
+    if index >= int(np.load(target / "prepared.npz")["n_cells"]):
+        sys.exit(0)
     from nwr.anchoring.prepare import load_prepared
     from nwr.anchoring.classify import classify_cell
     (target / "cells").mkdir(exist_ok=True)
@@ -69,6 +68,8 @@ elif step == "null":
     n_chunks = n_null // num_nulls_per_task
     chunk, rest = index % n_chunks, index // n_chunks
     kind, cell = nulls[rest % len(nulls)], rest // len(nulls)
+    if cell >= int(np.load(target / "prepared.npz")["n_cells"]):
+        sys.exit(0)
     null_fn = time_shift_null if kind == "shift" else position_surrogate_null
     (target / "nulls").mkdir(exist_ok=True)
     maxima = null_fn(load_prepared(target / "prepared.npz"), cell, chunk)

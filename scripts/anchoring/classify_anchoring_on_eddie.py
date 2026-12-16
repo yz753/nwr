@@ -6,9 +6,6 @@ import argparse
 import json
 import subprocess
 from datetime import datetime
-
-import numpy as np
-
 from nwr.config import eddie_scratch
 from nwr.anchoring.params import n_null, num_nulls_per_task, nulls
 
@@ -32,33 +29,13 @@ def qsub(name, step, target, run, options=COMPUTE, hold=(), n_tasks=None):
     return reply.split(".")[0]
 
 
-def submit_downstream(work_dir, run):
-    """Cell and null arrays for one session, then combine -> plot -> stage out."""
-    session = work_dir.name                                   # e.g. M1_D23
-    n_cells = int(np.load(work_dir / "prepared.npz")["n_cells"])
-    if not n_cells:
-        return
-    n_null_tasks = n_cells * len(nulls) * (n_null // num_nulls_per_task)
-
-    cell = qsub(f"anch_cell_{session}", "cell", work_dir, run, n_tasks=n_cells)
-    null = qsub(f"anch_null_{session}", "null", work_dir, run, n_tasks=n_null_tasks)
-    combine = qsub(f"anch_comb_{session}", "combine", work_dir, run, hold=[cell, null])
-    plot = qsub(f"anch_plot_{session}", "plot", work_dir, run, hold=[combine])
-    qsub(f"anch_out_{session}", "stage_out", work_dir, run, options=STAGING, hold=[plot])
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--all", action="store_true")
     parser.add_argument("--mouse", "--mice", nargs="+", help="e.g. 1,2 or M1 M2")
     parser.add_argument("--day", "--days", nargs="+", help="e.g. 2,3 or D2 D3")
-    parser.add_argument("--downstream", type=Path, help=argparse.SUPPRESS)
-    parser.add_argument("--run", type=Path, help=argparse.SUPPRESS)
     args = parser.parse_args()
 
-    if args.downstream:
-        submit_downstream(args.downstream, args.run)
-        return
     if not (args.all or args.mouse or args.day):
         parser.error("Use --all, or --mouse and/or --day")
 
@@ -79,8 +56,10 @@ def main():
         day = int(str(row["day"]).upper().removeprefix("D"))
         if not args.all and ((mice and mouse not in mice) or (days and day not in days)):
             continue
+        
         tasks.append(dict(experiment=row["experiment"], mouse=mouse, day=day,
-                          relative_path=row["relative_path"]))
+                    relative_path=row["relative_path"], n_units=len(row["unit_ids"])))
+
     if not tasks:
         sys.exit("No VR sessions match the selection")
 
@@ -92,7 +71,19 @@ def main():
 
     # ---- stage in, then prepare (one array task per session) ----
     stage = qsub("anch_stage_in", "stage_in", manifest, run, options=STAGING)
-    qsub("anch_prepare", "prepare", manifest, run, hold=[stage], n_tasks=len(tasks))
+    prepare = qsub("anch_prepare", "prepare", manifest, run, hold=[stage], n_tasks=len(tasks))
+    n_chunks = n_null // num_nulls_per_task
+    for task in tasks:
+        session = f"M{task['mouse']}_D{task['day']}"
+        work_dir = eddie_anchoring_results / "work" / session
+        cell = qsub(f"anch_cell_{session}", "cell", work_dir, run,
+                    hold=[prepare], n_tasks=task["n_units"])
+        null = qsub(f"anch_null_{session}", "null", work_dir, run,
+                    hold=[prepare], n_tasks=task["n_units"] * len(nulls) * n_chunks)
+        combine = qsub(f"anch_comb_{session}", "combine", work_dir, run, hold=[cell, null])
+        plot = qsub(f"anch_plot_{session}", "plot", work_dir, run, hold=[combine])
+        qsub(f"anch_out_{session}", "stage_out", work_dir, run, options=STAGING, hold=[plot])
+
     print(f"{len(tasks)} sessions submitted. Results: {eddie_anchoring_results}\nLogs: {run}")
 
 
