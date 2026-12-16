@@ -12,7 +12,7 @@ from nwr.units.plot import (
     reward_display_names, reward_keys,
 )
 
-anchoring_colours = ["#ffeda0", "#a21612", "#fe9b18"]
+anchoring_colours = ["#fde0dd", "#f768a1", "#7a0177"]
 anchoring_names = ["non-anchored", "track-anchored", "distance-anchored"]
 
 
@@ -41,7 +41,7 @@ def plot_session(output_dir, session):
     _plot_interval_spans(reward_ax, reward_items, reward_colours, session_start, session_end)
     _style_behaviour_axis(stationary_ax, "movement",
                           _legend_handles(stationary_items, stationary_colours))
-    _style_behaviour_axis(reward_ax, "trial\\noutcome",
+    _style_behaviour_axis(reward_ax, "trial\noutcome",
                           _legend_handles(reward_items, reward_colours, reward_display_names))
 
     # ---- test blocks ----
@@ -71,7 +71,7 @@ def plot_session(output_dir, session):
     ax.set_ylim(n_cells, 0)
     ax.set_xlim(0, session_end - session_start)
     ax.set(xlabel="time (s)",
-           ylabel="units sorted by track-anchoring PC1 loading\\n(distance cells below the line)")
+           ylabel="units sorted by PC1 loading")
 
     # ---- legend instead of a colour bar ----
     ax.legend(
