@@ -369,7 +369,7 @@ def decode(
                         ):
                             frames, probabilities = [], []
 
-                            for trial in test_trials:
+                            for trial in evaluation_trials:
                                 if decoder_name == "bayesian":
                                     prediction, probability = nap.decode_bayes(
                                         tuning_curves=tuning_curves,
