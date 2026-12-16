@@ -12,7 +12,7 @@ from nwr.units.plot import (
     reward_display_names, reward_keys,
 )
 
-anchoring_colours = ["#fde0dd", "#f768a1", "#7a0177"]
+anchoring_colours = ["#deebf7", "#6baed6", "#08306b"]
 anchoring_names = ["non-anchored", "track-anchored", "distance-anchored"]
 
 
