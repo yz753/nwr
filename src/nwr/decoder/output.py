@@ -17,6 +17,11 @@ def plot_trial_rmse(summary, path, metadata):
             
         for boundary in boundaries:
             ax.axvline(boundary - .5, color="blue", ls="--", lw=1)
+            
+        early = summary["test_group"].eq("block0_early_not_locked_in_trials")
+        if early.any():
+            boundary = np.flatnonzero(early.to_numpy())[-1] + 0.5
+            ax.axvline(boundary, color="blue", ls="--", lw=1)
 
         ticks = x[::max(1, int(np.ceil(len(x) / 30)))]
         ax.set_xticks(ticks)
@@ -41,6 +46,10 @@ def plot_decoded_position(samples, path, metadata, block_change_time):
             | samples["time"].diff().gt(1.5 * bin_size)
         )
 
+        ax.axhspan(90, 110, color='lightgreen', alpha=0.5)
+        ax.axhspan(0, 30, color='lightgrey', alpha=0.5)
+        ax.axhspan(170, 200, color='lightgrey', alpha=0.5)
+        
         for i, (_, segment) in enumerate(
             samples.groupby(new_segment.cumsum(), sort=False)
         ):
@@ -57,11 +66,12 @@ def plot_decoded_position(samples, path, metadata, block_change_time):
         )
         for timestamp in block_change_time:
             ax.axvline(timestamp, color="blue", linestyle="--", linewidth=1,)
+            
+        early = samples["test_group"].eq("block0_early_not_locked_in_trials")
+        if early.any():
+            boundary = samples.loc[early, "time"].max() + bin_size / 2
+            ax.axvline(boundary, color="blue", ls="--", lw=1)
     
-        ax.axhspan(90, 110, color='lightgreen', alpha=0.5)
-        ax.axhspan(0, 30, color='lightgrey', alpha=0.5)
-        ax.axhspan(170, 200, color='lightgrey', alpha=0.5)
-        
         ax.set(
             xlabel="time",
             ylabel="position",
