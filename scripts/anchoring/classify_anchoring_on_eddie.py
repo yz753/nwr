@@ -20,7 +20,8 @@ eddie_anchoring_results = eddie_scratch / "anchoring_results"
 def qsub(name, step, target, run, options=COMPUTE, hold=(), n_tasks=None):
     """Submit run_anchoring.sh <step> <target> (an array if n_tasks); return the job id."""
     command = ["qsub", "-terse", "-V", "-S", "/bin/bash", "-wd", str(REPO), "-N", name,
-               "-j", "y", "-o", str(run), *options]
+               "-o", str(run), "-e", str(run),
+               *options]
     if hold:
         command += ["-hold_jid", ",".join(hold)]
     if n_tasks:
